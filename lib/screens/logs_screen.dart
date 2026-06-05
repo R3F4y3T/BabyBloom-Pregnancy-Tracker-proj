@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/log_model.dart';
 import '../services/log_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/smart_trigger_helper.dart';
 
 class LogsScreen extends StatefulWidget {
   const LogsScreen({super.key});

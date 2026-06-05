@@ -20,7 +20,6 @@ class _AuthScreenState extends State<AuthScreen>
   bool _obscureConfirm = true;
 
   late AnimationController _tabCtrl;
-  late Animation<double> _tabAnim;
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -31,7 +30,6 @@ class _AuthScreenState extends State<AuthScreen>
     super.initState();
     _tabCtrl = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 250));
-    _tabAnim = CurvedAnimation(parent: _tabCtrl, curve: Curves.easeInOut);
   }
 
   @override
@@ -73,7 +71,7 @@ class _AuthScreenState extends State<AuthScreen>
 
       if (!mounted) return;
 
-      if (result != null && result['success'] == true) {
+      if (result['success'] == true) {
         final provider = context.read<PregnancyProvider>();
         provider.resetSetupState();
         await provider.loadUserData();
@@ -86,7 +84,7 @@ class _AuthScreenState extends State<AuthScreen>
           Navigator.pushReplacementNamed(context, '/welcome');
         }
       } else {
-        _showError(result?['message'] ?? 'Login failed. Please try again.');
+        _showError(result['message'] ?? 'Login failed. Please try again.');
       }
     } catch (e) {
       if (mounted) {
@@ -125,14 +123,14 @@ class _AuthScreenState extends State<AuthScreen>
 
       if (!mounted) return;
 
-      if (result != null && result['success'] == true) {
+      if (result['success'] == true) {
         // Clear local memory so the new user starts totally fresh
         context.read<PregnancyProvider>().resetSetupState();
 
         _showSuccess('Account created successfully!');
         Navigator.pushReplacementNamed(context, '/welcome');
       } else {
-        _showError(result?['message'] ?? 'Signup failed. Please try again.');
+        _showError(result['message'] ?? 'Signup failed. Please try again.');
       }
     } catch (e) {
       if (mounted) {

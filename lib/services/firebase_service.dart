@@ -27,7 +27,6 @@ class FirebaseService {
     }
   }
 
-  /// Safe getter — always returns the singleton, never reconfigures
   static FirebaseFirestore get firestore =>
       _firestoreInstance ?? FirebaseFirestore.instance;
 
@@ -181,11 +180,12 @@ class FirebaseService {
     try {
       DocumentSnapshot doc;
       try {
+        // Removed Source.server so it uses smart caching automatically
         doc = await firestore
             .collection('users')
             .doc(userId)
-            .get(const GetOptions(source: Source.server))
-            .timeout(const Duration(seconds: 8));
+            .get()
+            .timeout(const Duration(seconds: 5)); // Lowered to 5 seconds
       } catch (_) {
         debugPrint("⚠️ Server unreachable, trying cache for profile");
         doc = await firestore
@@ -218,6 +218,24 @@ class FirebaseService {
     );
   }
 
+  static Future<bool> updatePregnancyWeek(int week) async {
+    if (userId == null) return false;
+
+    return _writeWithRetry(
+      ref: firestore
+          .collection('users')
+          .doc(userId)
+          .collection('pregnancyData')
+          .doc('current'),
+      data: {
+        'weekNumber': week,
+        'weekUpdatedAt': FieldValue.serverTimestamp(),
+        'syncedAt': FieldValue.serverTimestamp(),
+      },
+      merge: true,
+    );
+  }
+
   static Future<Map<String, dynamic>?> getPregnancyData() async {
     if (userId == null) return null;
     try {
@@ -228,8 +246,8 @@ class FirebaseService {
             .doc(userId)
             .collection('pregnancyData')
             .doc('current')
-            .get(const GetOptions(source: Source.server))
-            .timeout(const Duration(seconds: 8));
+            .get()
+            .timeout(const Duration(seconds: 5)); // Lowered to 5 seconds
       } catch (_) {
         debugPrint("⚠️ Server unreachable, trying cache for pregnancy data");
         doc = await firestore
@@ -373,7 +391,8 @@ class FirebaseService {
         );
       }
 
-      await batch.commit().timeout(const Duration(seconds: 15));
+      await batch.commit().timeout(
+          const Duration(seconds: 30)); // Increased timeout for Flutter Web
       return true;
     } catch (e) {
       debugPrint("❌ Save daily health entry error: $e");
@@ -436,26 +455,6 @@ class FirebaseService {
         .snapshots();
   }
 
-  static Stream<QuerySnapshot> streamMoods() {
-    if (userId == null) return const Stream.empty();
-    return firestore
-        .collection('users')
-        .doc(userId)
-        .collection('moods')
-        .orderBy('date', descending: true)
-        .snapshots();
-  }
-
-  static Stream<QuerySnapshot> streamSymptoms() {
-    if (userId == null) return const Stream.empty();
-    return firestore
-        .collection('users')
-        .doc(userId)
-        .collection('symptoms')
-        .orderBy('date', descending: true)
-        .snapshots();
-  }
-
   static Future<bool> batchUpdateData({
     required Map<String, dynamic> profileUpdates,
   }) async {
@@ -466,7 +465,8 @@ class FirebaseService {
         firestore.collection('users').doc(userId),
         {...profileUpdates, 'updatedAt': FieldValue.serverTimestamp()},
       );
-      await batch.commit().timeout(const Duration(seconds: 15));
+      await batch.commit().timeout(
+          const Duration(seconds: 30)); // Increased timeout for Flutter Web
       return true;
     } catch (e) {
       debugPrint("❌ Batch update error: $e");
@@ -505,7 +505,6 @@ class FirebaseService {
     }
   }
 
-  /// Write with up to [maxAttempts] retries and exponential back-off.
   static Future<bool> _writeWithRetry({
     required DocumentReference ref,
     required Map<String, dynamic> data,
@@ -515,11 +514,11 @@ class FirebaseService {
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         if (merge) {
-          await ref
-              .set(data, SetOptions(merge: true))
-              .timeout(const Duration(seconds: 12));
+          await ref.set(data, SetOptions(merge: true)).timeout(
+              const Duration(seconds: 25)); // Increased timeout for Flutter Web
         } else {
-          await ref.set(data).timeout(const Duration(seconds: 12));
+          await ref.set(data).timeout(
+              const Duration(seconds: 25)); // Increased timeout for Flutter Web
         }
         debugPrint(
             "✅ Firestore write succeeded (attempt $attempt): ${ref.path}");
@@ -527,7 +526,8 @@ class FirebaseService {
       } catch (e) {
         debugPrint("⚠️ Firestore write attempt $attempt failed: $e");
         if (attempt < maxAttempts) {
-          await Future.delayed(Duration(seconds: 1 << (attempt - 1)));
+          await Future.delayed(Duration(
+              seconds: 2 << (attempt - 1))); // Increased delay between retries
         }
       }
     }
@@ -562,5 +562,49 @@ class FirebaseService {
             ? 'Signup failed. Please try again.'
             : 'Login failed. Please try again.';
     }
+  }
+
+  // --- DOCTOR QUESTIONS FIREBASE METHODS ---
+
+  static Future<bool> saveDoctorQuestion(dynamic question) async {
+    if (userId == null) return false;
+    // Assuming 'question' is QuestionForDoctor, we convert it to JSON
+    return _writeWithRetry(
+      ref: firestore
+          .collection('users')
+          .doc(userId)
+          .collection('doctorQuestions')
+          .doc(question.id),
+      data: question.toJson(),
+    );
+  }
+
+  static Future<bool> deleteDoctorQuestion(String questionId) async {
+    if (userId == null) return false;
+    try {
+      await firestore
+          .collection('users')
+          .doc(userId)
+          .collection('doctorQuestions')
+          .doc(questionId)
+          .delete();
+      return true;
+    } catch (e) {
+      debugPrint("❌ Error deleting question: $e");
+      return false;
+    }
+  }
+
+  static Stream<QuerySnapshot> streamDoctorQuestions() {
+    if (userId == null) {
+      // This tells Dart exactly what type of empty stream to return so it doesn't get confused
+      return const Stream<QuerySnapshot>.empty();
+    }
+    return firestore
+        .collection('users')
+        .doc(userId)
+        .collection('doctorQuestions')
+        .orderBy('createdAt', descending: true)
+        .snapshots();
   }
 }

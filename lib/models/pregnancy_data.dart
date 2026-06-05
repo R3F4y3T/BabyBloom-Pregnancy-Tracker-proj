@@ -2,6 +2,35 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/firebase_service.dart';
 
+class QuestionForDoctor {
+  final String id;
+  String question;
+  bool isAsked;
+  final DateTime createdAt;
+
+  QuestionForDoctor({
+    required this.id,
+    required this.question,
+    this.isAsked = false,
+    required this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'question': question,
+        'isAsked': isAsked,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  factory QuestionForDoctor.fromJson(Map<String, dynamic> json) =>
+      QuestionForDoctor(
+        id: json['id'],
+        question: json['question'],
+        isAsked: json['isAsked'] ?? false,
+        createdAt: DateTime.parse(json['createdAt']),
+      );
+}
+
 class HealthSolution {
   final String title;
   final String description;
@@ -135,7 +164,7 @@ class MoodEntry {
 class DischargeEntry {
   final DateTime date;
   final String type;
-  final int amount; // 1-Light 2-Normal 3-Heavy
+  final int amount;
 
   DischargeEntry({
     required this.date,
@@ -155,12 +184,11 @@ class PregnancyProvider extends ChangeNotifier {
   String _userName = "Expecting Mother";
   bool _isSetupComplete = false;
   String _emotionalState = "Excited";
-  double _height = 160.0; // cm
-  double _weight = 65.0; // kg
+  double _height = 160.0;
+  double _weight = 65.0;
   bool _useMetricUnits = true;
   bool _isDarkMode = false;
 
-  int _currentWeek = 20;
   final int _totalWeeks = 40;
   DateTime _dueDate = DateTime.now().add(const Duration(days: 140));
   DateTime _conceptionDate = DateTime.now().subtract(const Duration(days: 140));
@@ -186,15 +214,20 @@ class PregnancyProvider extends ChangeNotifier {
   final List<HealthMetric> _healthMetrics = [];
   final List<MoodEntry> _moodEntries = [];
   final List<DischargeEntry> _dischargeEntries = [];
+  List<QuestionForDoctor> _doctorQuestions = [];
 
   late List<Milestone> _milestones;
 
   String get userName => _userName;
   bool get isSetupComplete => _isSetupComplete;
 
-  int get currentWeek => _currentWeek;
+  int get currentWeek {
+    final daysSinceLMP = DateTime.now().difference(_pregnancyStartDate).inDays;
+    return (daysSinceLMP ~/ 7).clamp(1, _totalWeeks);
+  }
+
   int get totalWeeks => _totalWeeks;
-  double get progressPercentage => (_currentWeek / _totalWeeks) * 100;
+  double get progressPercentage => (currentWeek / _totalWeeks) * 100;
   int get remainingDays => _dueDate.difference(DateTime.now()).inDays;
   int get remainingWeeks => remainingDays ~/ 7;
   DateTime get dueDate => _dueDate;
@@ -212,7 +245,7 @@ class PregnancyProvider extends ChangeNotifier {
 
   String get pregnancyStatusText {
     if (!_isSetupComplete) return "Let's start your pregnancy journey!";
-    return "Week $_currentWeek of $_totalWeeks • $remainingWeeks weeks to go! 👶";
+    return "Week $currentWeek of $_totalWeeks • $remainingWeeks weeks to go! 👶";
   }
 
   String get emotionalState => _emotionalState;
@@ -220,6 +253,7 @@ class PregnancyProvider extends ChangeNotifier {
   double get weight => _weight;
   bool get useMetricUnits => _useMetricUnits;
   bool get isDarkMode => _isDarkMode;
+  List<QuestionForDoctor> get doctorQuestions => _doctorQuestions;
 
   String get heightDisplay => _useMetricUnits
       ? "${_height.toStringAsFixed(0)} cm"
@@ -270,15 +304,15 @@ class PregnancyProvider extends ChangeNotifier {
   List<Milestone> get milestones => _milestones;
 
   String get currentBabyEmoji =>
-      _babyDevelopmentData[_currentWeek]?.emoji ?? "👶";
+      _babyDevelopmentData[currentWeek]?.emoji ?? "👶";
   String get currentBabySize =>
-      _babyDevelopmentData[_currentWeek]?.size ?? "Baby";
+      _babyDevelopmentData[currentWeek]?.size ?? "Baby";
   String get currentBabyWeight =>
-      _babyDevelopmentData[_currentWeek]?.weight ?? "—";
+      _babyDevelopmentData[currentWeek]?.weight ?? "—";
   String get babyDescription =>
-      _babyDevelopmentData[_currentWeek]?.description ?? "Growing beautifully!";
+      _babyDevelopmentData[currentWeek]?.description ?? "Growing beautifully!";
   List<String> get babyFeatures =>
-      _babyDevelopmentData[_currentWeek]?.features ?? [];
+      _babyDevelopmentData[currentWeek]?.features ?? [];
 
   double get bmi {
     if (_height <= 0 || _weight <= 0) return 0;
@@ -304,12 +338,11 @@ class PregnancyProvider extends ChangeNotifier {
   }
 
   String getPregnancyStage() {
-    if (_currentWeek < 13) return "First Trimester";
-    if (_currentWeek < 28) return "Second Trimester";
+    if (currentWeek < 13) return "First Trimester";
+    if (currentWeek < 28) return "Second Trimester";
     return "Third Trimester";
   }
 
-  /// Returns a short, human-readable stage label with emoji
   String get pregnancyStageName {
     final s = getPregnancyStage();
     if (s == "First Trimester") return "First Trimester 🌱";
@@ -317,11 +350,10 @@ class PregnancyProvider extends ChangeNotifier {
     return "Third Trimester 🌳";
   }
 
-  /// Returns a one-sentence personalised tip for the current stage
   String get stageTip {
-    if (_currentWeek < 13) {
+    if (currentWeek < 13) {
       return "You're in the critical first trimester. Focus on rest, nutrition, and your daily prenatal vitamins.";
-    } else if (_currentWeek < 28) {
+    } else if (currentWeek < 28) {
       return "You're glowing! The second trimester is usually the most comfortable — enjoy the energy and feel baby move!";
     } else {
       return "You're in the final stretch! Prioritise rest, monitor baby's movements, and prepare for the big day.";
@@ -669,7 +701,7 @@ class PregnancyProvider extends ChangeNotifier {
         title: "Conception",
         description: "Pregnancy begins as sperm fertilises the egg.",
         emoji: "🌱",
-        isAchieved: _currentWeek >= 4,
+        isAchieved: currentWeek >= 4,
       ),
       Milestone(
         weekStart: 5,
@@ -677,7 +709,7 @@ class PregnancyProvider extends ChangeNotifier {
         title: "Embryonic Development",
         description: "Heart starts beating and organs begin forming.",
         emoji: "❤️",
-        isAchieved: _currentWeek >= 8,
+        isAchieved: currentWeek >= 8,
       ),
       Milestone(
         weekStart: 9,
@@ -685,7 +717,7 @@ class PregnancyProvider extends ChangeNotifier {
         title: "First Trimester End",
         description: "Baby's features become more defined.",
         emoji: "🎉",
-        isAchieved: _currentWeek >= 12,
+        isAchieved: currentWeek >= 12,
       ),
       Milestone(
         weekStart: 13,
@@ -693,7 +725,7 @@ class PregnancyProvider extends ChangeNotifier {
         title: "Quick Growth Phase",
         description: "Baby is rapidly growing in size and weight.",
         emoji: "📈",
-        isAchieved: _currentWeek >= 20,
+        isAchieved: currentWeek >= 20,
       ),
       Milestone(
         weekStart: 21,
@@ -701,7 +733,7 @@ class PregnancyProvider extends ChangeNotifier {
         title: "Viability Milestone",
         description: "Baby can survive outside the womb.",
         emoji: "💪",
-        isAchieved: _currentWeek >= 27,
+        isAchieved: currentWeek >= 27,
       ),
       Milestone(
         weekStart: 28,
@@ -709,9 +741,23 @@ class PregnancyProvider extends ChangeNotifier {
         title: "Third Trimester",
         description: "Final preparations for birth.",
         emoji: "🍼",
-        isAchieved: _currentWeek >= 40,
+        isAchieved: currentWeek >= 40,
       ),
     ];
+  }
+
+  Future<void> _syncWeekIfChanged() async {
+    try {
+      final stored = await FirebaseService.getPregnancyData();
+      final storedWeek = stored?['weekNumber'] as int?;
+      if (storedWeek != null && storedWeek != currentWeek) {
+        debugPrint(
+            "📅 Week advanced from $storedWeek → $currentWeek. Syncing to Firestore...");
+        await FirebaseService.updatePregnancyWeek(currentWeek);
+      }
+    } catch (e) {
+      debugPrint("❌ Week sync error: $e");
+    }
   }
 
   Future<void> loadUserData() async {
@@ -720,20 +766,13 @@ class PregnancyProvider extends ChangeNotifier {
 
     if (_hasAttemptedLoad && _lastLoadedUserId == currentUserId) return;
 
-    if (_lastLoadedUserId != null && _lastLoadedUserId != currentUserId) {
-      _isSetupComplete = false;
-      _userName = "Expecting Mother";
-    }
-
     _isLoadingData = true;
     _lastLoadedUserId = currentUserId;
-
     Future.microtask(() => notifyListeners());
 
     try {
       debugPrint("🔄 Fetching ALL data for user: $currentUserId");
 
-      // 1️⃣ Fetch Profile & Pregnancy Data
       final profile = await FirebaseService.getUserProfile();
       if (profile != null && profile['name'] != null) {
         _userName = profile['name'] ?? 'Expecting Mother';
@@ -744,7 +783,6 @@ class PregnancyProvider extends ChangeNotifier {
 
       final pregnancyData = await FirebaseService.getPregnancyData();
       if (pregnancyData != null) {
-        _currentWeek = pregnancyData['weekNumber'] ?? 20;
         final lmp = pregnancyData['lastMenstrualPeriod'];
         if (lmp != null) {
           _pregnancyStartDate = DateTime.parse(lmp);
@@ -755,12 +793,15 @@ class PregnancyProvider extends ChangeNotifier {
         }
       }
 
-      // 2️⃣ Fetch Vaginal Discharge History
+      await _syncWeekIfChanged();
+
+      // ADDED TIMEOUTS TO PREVENT INFINITE HANGING ON WEB
       final dischargeSnap = await FirebaseService.firestore
           .collection('users')
           .doc(currentUserId)
           .collection('discharges')
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 5));
 
       _dischargeEntries.clear();
       for (var doc in dischargeSnap.docs) {
@@ -769,18 +810,17 @@ class PregnancyProvider extends ChangeNotifier {
           _dischargeEntries.add(DischargeEntry(
             date: (data['date'] as Timestamp).toDate(),
             type: data['type']?.toString() ?? '',
-            // Safely parse amount whether it was saved as int or String
             amount: int.tryParse(data['amount'].toString()) ?? 2,
           ));
         }
       }
 
-      // 3️⃣ Fetch Mood History
       final moodsSnap = await FirebaseService.firestore
           .collection('users')
           .doc(currentUserId)
           .collection('moods')
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 5));
 
       _moodEntries.clear();
       for (var doc in moodsSnap.docs) {
@@ -788,55 +828,46 @@ class PregnancyProvider extends ChangeNotifier {
         if (data['date'] != null) {
           _moodEntries.add(MoodEntry(
             date: (data['date'] as Timestamp).toDate(),
-            mood: int.tryParse(data['mood'].toString()) ?? 3,
-            label: data['notes']?.toString() ?? data['mood']?.toString() ?? '',
-            emoji: data['emoji']?.toString() ?? '😐',
+            mood: data['mood'] ?? 1,
+            label: data['label'] ?? 'Happy',
+            emoji: data['emoji'] ?? '😊',
           ));
         }
       }
 
-      // 4️⃣ Fetch Symptoms & Update Today's Toggles
-      final symptomsSnap = await FirebaseService.firestore
-          .collection('users')
-          .doc(currentUserId)
-          .collection('symptoms')
-          .get();
-
       final todayStr = DateTime.now().toIso8601String().split('T')[0];
 
-      // Reset all UI toggles first so we start clean
       for (var s in _symptoms) {
         s.isSelected = false;
       }
 
+      final symptomsSnap = await FirebaseService.firestore
+          .collection('users')
+          .doc(currentUserId)
+          .collection('symptoms')
+          .where('date', isEqualTo: Timestamp.fromDate(DateTime.now()))
+          .get()
+          .timeout(const Duration(seconds: 5));
+
       for (var doc in symptomsSnap.docs) {
-        final data = doc.data();
-        if (data['date'] != null) {
-          final sympDate = (data['date'] as Timestamp).toDate();
-          final sympDateStr = sympDate.toIso8601String().split('T')[0];
+        final sympDate = (doc['date'] as Timestamp).toDate();
+        final sympDateStr = sympDate.toIso8601String().split('T')[0];
 
-          // If the symptom was logged TODAY, toggle the button ON in the UI!
-          if (sympDateStr == todayStr) {
-            final sympName = data['symptom'];
-            final index = _symptoms.indexWhere((s) => s.name == sympName);
-
-            if (index != -1) {
-              _symptoms[index].isSelected = true;
-              _symptoms[index].severity =
-                  int.tryParse(data['severity'].toString()) ?? 3;
-              _symptoms[index].loggedAt = sympDate;
-            }
+        if (sympDateStr == todayStr) {
+          final sympName = doc['symptom'];
+          final index = _symptoms.indexWhere((s) => s.name == sympName);
+          if (index >= 0) {
+            _symptoms[index].isSelected = true;
           }
         }
       }
-
-      debugPrint("✅ Health logs loaded successfully!");
     } catch (e) {
-      debugPrint("❌ Error loading user data: $e");
+      // NOW, IF IT FAILS, IT WILL CATCH THE ERROR IN 5 SECONDS AND LET YOU INTO THE APP!
+      debugPrint("❌ Load user data error: $e");
     } finally {
       _hasAttemptedLoad = true;
       _isLoadingData = false;
-      notifyListeners(); // Refresh the whole UI with the loaded data
+      notifyListeners();
     }
   }
 
@@ -846,12 +877,18 @@ class PregnancyProvider extends ChangeNotifier {
     required DateTime lastMenstrualPeriod,
   }) {
     _userName = name;
-    _currentWeek = weekNumber;
     _dueDate = lastMenstrualPeriod.add(const Duration(days: 280));
     _pregnancyStartDate = lastMenstrualPeriod;
     _conceptionDate = lastMenstrualPeriod.add(const Duration(days: 14));
     _isSetupComplete = true;
     _updateMilestones();
+
+    FirebaseService.savePregnancyData(pregnancyData: {
+      'lastMenstrualPeriod': lastMenstrualPeriod.toIso8601String(),
+      'dueDate': _dueDate.toIso8601String(),
+      'weekNumber': currentWeek,
+    });
+
     notifyListeners();
   }
 
@@ -862,19 +899,10 @@ class PregnancyProvider extends ChangeNotifier {
 
   void updateDueDate(DateTime newDueDate) {
     _dueDate = newDueDate;
-    final daysRemaining = newDueDate.difference(DateTime.now()).inDays;
-    _currentWeek = _totalWeeks - (daysRemaining ~/ 7);
+    _pregnancyStartDate = newDueDate.subtract(const Duration(days: 280));
+    _conceptionDate = _pregnancyStartDate.add(const Duration(days: 14));
     _updateMilestones();
     notifyListeners();
-  }
-
-  void updatePregnancyWeek(int week) {
-    if (week >= 1 && week <= _totalWeeks) {
-      _currentWeek = week;
-      _dueDate = DateTime.now().add(Duration(days: (_totalWeeks - week) * 7));
-      _updateMilestones();
-      notifyListeners();
-    }
   }
 
   void completeSetup() {
@@ -934,9 +962,8 @@ class PregnancyProvider extends ChangeNotifier {
     _height = 160;
     _weight = 60;
     _emotionalState = 'happy';
-    _currentWeek = 1;
-    _dueDate = DateTime.now().add(const Duration(days: 280));
     _pregnancyStartDate = DateTime.now();
+    _dueDate = DateTime.now().add(const Duration(days: 280));
     _conceptionDate = DateTime.now().subtract(const Duration(days: 14));
     _moodEntries.clear();
     _dischargeEntries.clear();
@@ -967,33 +994,9 @@ class PregnancyProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateWeek(int week) {
-    if (week >= 1 && week <= _totalWeeks) {
-      _currentWeek = week;
-      _updateMilestones();
-      notifyListeners();
-    }
-  }
-
-  void incrementWeek() {
-    if (_currentWeek < _totalWeeks) {
-      _currentWeek++;
-      _updateMilestones();
-      notifyListeners();
-    }
-  }
-
-  void decrementWeek() {
-    if (_currentWeek > 1) {
-      _currentWeek--;
-      _updateMilestones();
-      notifyListeners();
-    }
-  }
-
   void _updateMilestones() {
     for (var m in _milestones) {
-      m.isAchieved = _currentWeek >= m.weekEnd;
+      m.isAchieved = currentWeek >= m.weekEnd;
     }
   }
 
@@ -1066,6 +1069,38 @@ class PregnancyProvider extends ChangeNotifier {
   }
 
   int getWeeksUntilDue() => remainingWeeks;
+
+  // --- DOCTOR QUESTIONS METHODS ---
+  void addDoctorQuestion(String question) {
+    final newQ = QuestionForDoctor(
+      id: DateTime.now().millisecondsSinceEpoch.toString(), // Simple unique ID
+      question: question,
+      createdAt: DateTime.now(),
+    );
+    _doctorQuestions.add(newQ);
+    FirebaseService.saveDoctorQuestion(newQ); // We will create this next
+    notifyListeners();
+  }
+
+  void toggleQuestionAsked(String id) {
+    final index = _doctorQuestions.indexWhere((q) => q.id == id);
+    if (index != -1) {
+      _doctorQuestions[index].isAsked = !_doctorQuestions[index].isAsked;
+      FirebaseService.saveDoctorQuestion(_doctorQuestions[index]);
+      notifyListeners();
+    }
+  }
+
+  void deleteDoctorQuestion(String id) {
+    _doctorQuestions.removeWhere((q) => q.id == id);
+    FirebaseService.deleteDoctorQuestion(id);
+    notifyListeners();
+  }
+
+  void loadQuestions(List<QuestionForDoctor> loadedQuestions) {
+    _doctorQuestions = loadedQuestions;
+    notifyListeners();
+  }
 
   List<HealthSolution> getHealthSolutionsForSymptoms() {
     final selectedNames = selectedSymptoms.map((s) => s.name).toSet();

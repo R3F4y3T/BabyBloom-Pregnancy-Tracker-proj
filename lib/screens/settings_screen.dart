@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/services.dart'; // For clipboard copying
+import 'package:flutter/services.dart';
 import '../models/pregnancy_data.dart';
 import '../theme/app_theme.dart';
-import '../utils/animation_helper.dart'; // Assuming your animations are here
+import '../utils/animation_helper.dart';
 import '../services/firebase_service.dart';
+import 'doctor_questions_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -35,8 +36,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
-  void _showPersonalDetailsDialog() {
+  void _showPersonalDetailsDialog(bool isDark) {
     final p = context.read<PregnancyProvider>();
+    final cardBg = isDark ? AppTheme.darkSurfaceColor : AppTheme.surfaceColor;
+    final inputFill = isDark ? AppTheme.darkBgColor : AppTheme.backgroundColor;
+    final labelColor =
+        isDark ? AppTheme.darkTextPrimary : AppTheme.textDarkColor;
+    final hintColor =
+        isDark ? AppTheme.darkTextSecondary : AppTheme.textMutedColor;
 
     _nameController.text = p.userName;
     _heightController.text = p.height.toStringAsFixed(1);
@@ -48,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return Dialog(
-              backgroundColor: AppTheme.surfaceColor,
+              backgroundColor: cardBg,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
               child: SingleChildScrollView(
@@ -58,15 +65,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             "Personal Details",
-                            style: AppTheme.premiumHeadline(
+                            style: GoogleFonts.nunito(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
+                              color: labelColor,
                             ),
                           ),
                           GestureDetector(
@@ -84,108 +91,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                       const SizedBox(height: 24),
-
-                      // Name Field
-                      Text(
-                        "Full Name",
-                        style: GoogleFonts.nunito(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textDarkColor,
-                        ),
-                      ),
+                      _dialogLabel("Full Name", labelColor),
                       const SizedBox(height: 8),
-                      TextField(
+                      _dialogField(
                         controller: _nameController,
-                        decoration: InputDecoration(
-                          hintText: "Enter your name",
-                          prefixIcon: const Icon(Icons.person,
-                              color: AppTheme.primaryColor),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppTheme.primaryLight, width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppTheme.primaryColor, width: 2),
-                          ),
-                          filled: true,
-                          fillColor: AppTheme.backgroundColor,
-                        ),
+                        hint: "Enter your name",
+                        icon: Icons.person,
+                        fillColor: inputFill,
+                        hintColor: hintColor,
+                        labelColor: labelColor,
                       ),
                       const SizedBox(height: 20),
-
-                      // Height Field
-                      Text(
-                        "Height (cm)",
-                        style: GoogleFonts.nunito(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textDarkColor,
-                        ),
-                      ),
+                      _dialogLabel("Height (cm)", labelColor),
                       const SizedBox(height: 8),
-                      TextField(
+                      _dialogField(
                         controller: _heightController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        decoration: InputDecoration(
-                          hintText: "Your height (cm)",
-                          prefixIcon: const Icon(Icons.height,
-                              color: AppTheme.primaryColor),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppTheme.primaryLight, width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppTheme.primaryColor, width: 2),
-                          ),
-                          filled: true,
-                          fillColor: AppTheme.backgroundColor,
-                        ),
+                        hint: "Your height (cm)",
+                        icon: Icons.height,
+                        fillColor: inputFill,
+                        hintColor: hintColor,
+                        labelColor: labelColor,
+                        isNumber: true,
                       ),
                       const SizedBox(height: 20),
-
-                      // Weight Field
-                      Text(
-                        "Weight (kg)",
-                        style: GoogleFonts.nunito(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textDarkColor,
-                        ),
-                      ),
+                      _dialogLabel("Weight (kg)", labelColor),
                       const SizedBox(height: 8),
-                      TextField(
+                      _dialogField(
                         controller: _weightController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        decoration: InputDecoration(
-                          hintText: "Your weight (kg)",
-                          prefixIcon: const Icon(Icons.fitness_center,
-                              color: AppTheme.primaryColor),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppTheme.primaryLight, width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppTheme.primaryColor, width: 2),
-                          ),
-                          filled: true,
-                          fillColor: AppTheme.backgroundColor,
-                        ),
+                        hint: "Your weight (kg)",
+                        icon: Icons.fitness_center,
+                        fillColor: inputFill,
+                        hintColor: hintColor,
+                        labelColor: labelColor,
+                        isNumber: true,
                       ),
                       const SizedBox(height: 28),
-
-                      // Action Buttons
                       Row(
                         children: [
                           Expanded(
@@ -213,7 +153,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () {
-                                // Validate and save
                                 final name = _nameController.text.trim();
                                 final height =
                                     double.tryParse(_heightController.text);
@@ -237,9 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   return;
                                 }
 
-                                // Update provider
                                 p.updateUserProfile(name, height, weight);
-
                                 Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
@@ -283,9 +220,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  // REUSABLE WIDGETS
+  Widget _dialogLabel(String text, Color color) {
+    return Text(
+      text,
+      style: GoogleFonts.nunito(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: color,
+      ),
+    );
+  }
 
-  Widget _buildSectionHeader(String title, IconData icon) {
+  Widget _dialogField({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+    required Color fillColor,
+    required Color hintColor,
+    required Color labelColor,
+    bool isNumber = false,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: isNumber
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      style: GoogleFonts.nunito(color: labelColor, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: GoogleFonts.nunito(color: hintColor, fontSize: 14),
+        prefixIcon: Icon(icon, color: AppTheme.primaryColor),
+        filled: true,
+        fillColor: fillColor,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide:
+              const BorderSide(color: AppTheme.primaryLight, width: 1.5),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+              color: AppTheme.primaryLight.withOpacity(0.4), width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, IconData icon, Color textColor) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16, left: 4),
       child: Row(
@@ -294,9 +279,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(width: 8),
           Text(
             title,
-            style: AppTheme.premiumHeadline(
+            style: GoogleFonts.nunito(
               fontSize: 20,
               fontWeight: FontWeight.w800,
+              color: textColor,
             ),
           ),
         ],
@@ -305,8 +291,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSwitchTile(
-      String title, String description, bool value, Function(bool) onChanged,
-      {bool isLast = false}) {
+    String title,
+    String description,
+    bool value,
+    Function(bool) onChanged,
+    bool isDark, {
+    bool isLast = false,
+  }) {
+    final titleColor =
+        isDark ? AppTheme.darkTextPrimary : AppTheme.textDarkColor;
+    final subtitleColor =
+        isDark ? AppTheme.darkTextSecondary : AppTheme.textLightColor;
+    final dividerColor = isDark
+        ? AppTheme.darkTextSecondary.withOpacity(0.15)
+        : AppTheme.textMutedColor.withOpacity(0.2);
+
     return Column(
       children: [
         Padding(
@@ -323,7 +322,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: GoogleFonts.nunito(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.textDarkColor,
+                        color: titleColor,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -332,7 +331,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: GoogleFonts.nunito(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.textLightColor,
+                        color: subtitleColor,
                       ),
                     ),
                   ],
@@ -343,8 +342,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: onChanged,
                 activeColor: AppTheme.primaryColor,
                 activeTrackColor: AppTheme.primaryLight.withOpacity(0.4),
-                inactiveThumbColor: AppTheme.textMutedColor,
-                inactiveTrackColor: AppTheme.surfaceColor,
+                inactiveThumbColor: isDark
+                    ? AppTheme.darkTextSecondary
+                    : AppTheme.textMutedColor,
+                inactiveTrackColor:
+                    isDark ? AppTheme.darkBgColor : AppTheme.surfaceColor,
               ),
             ],
           ),
@@ -353,7 +355,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Divider(
             height: 1,
             thickness: 1,
-            color: AppTheme.textMutedColor.withOpacity(0.2),
+            color: dividerColor,
             indent: 20,
             endIndent: 20,
           ),
@@ -366,7 +368,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String subtitle,
     IconData icon,
     VoidCallback onTap,
+    bool isDark,
   ) {
+    final titleColor =
+        isDark ? AppTheme.darkTextPrimary : AppTheme.textDarkColor;
+    final subtitleColor =
+        isDark ? AppTheme.darkTextSecondary : AppTheme.textLightColor;
+
     return TouchableBounceCard(
       onTap: onTap,
       child: Container(
@@ -395,7 +403,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: GoogleFonts.nunito(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: AppTheme.textDarkColor,
+                      color: titleColor,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -404,33 +412,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: GoogleFonts.nunito(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textLightColor,
+                      color: subtitleColor,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded,
-                color: AppTheme.textMutedColor, size: 16),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color:
+                  isDark ? AppTheme.darkTextSecondary : AppTheme.textMutedColor,
+              size: 16,
+            ),
           ],
         ),
       ),
     );
   }
 
-  // MAIN BUILD
+  BoxDecoration _cardDecoration(bool isDark) {
+    final cardColor =
+        isDark ? AppTheme.darkSurfaceColor : AppTheme.surfaceColor;
+    return BoxDecoration(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: isDark
+              ? Colors.black.withOpacity(0.3)
+              : AppTheme.primaryColor.withOpacity(0.06),
+          blurRadius: 24,
+          offset: const Offset(0, 10),
+          spreadRadius: 0,
+        ),
+        BoxShadow(
+          color: Colors.black.withOpacity(isDark ? 0.15 : 0.03),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.watch<PregnancyProvider>();
+    final isDark = p.isDarkMode;
+    final scaffoldBg = isDark ? AppTheme.darkBgColor : AppTheme.backgroundColor;
+    final titleColor =
+        isDark ? AppTheme.darkTextPrimary : AppTheme.textDarkColor;
+    final subtitleColor =
+        isDark ? AppTheme.darkTextSecondary : AppTheme.textLightColor;
+    final profileHighlight =
+        isDark ? AppTheme.darkBgColor : AppTheme.primaryLight.withOpacity(0.15);
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: AppTheme.gradientText("Settings",
-            style: AppTheme.premiumHeadline(fontSize: 24)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
+        title: AppTheme.gradientText(
+          "Settings",
+          style: AppTheme.premiumHeadline(fontSize: 24),
+        ),
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -438,10 +483,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. PROFILE & DETAILS SECTION
             AnimationHelper.staggeredListEntrance(
               Container(
-                decoration: AppTheme.premiumCardDecoration(),
+                decoration: _cardDecoration(isDark),
                 padding: const EdgeInsets.all(20),
                 margin: const EdgeInsets.only(bottom: 28),
                 child: Column(
@@ -452,15 +496,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           height: 60,
                           width: 60,
                           decoration: BoxDecoration(
-                              gradient: AppTheme.radiantGradient,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.primaryColor.withOpacity(0.4),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                )
-                              ]),
+                            gradient: AppTheme.radiantGradient,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.primaryColor.withOpacity(0.4),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              )
+                            ],
+                          ),
                           child: const Center(
                             child: Icon(Icons.person_rounded,
                                 color: Colors.white, size: 30),
@@ -475,13 +520,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 p.userName.isNotEmpty
                                     ? p.userName
                                     : "Expecting Mom",
-                                style: AppTheme.premiumHeadline(fontSize: 20),
+                                style: GoogleFonts.nunito(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: titleColor,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 "Week ${p.currentWeek} • ${p.heightDisplay} • ${p.weightDisplay}",
-                                style: AppTheme.premiumBody(
-                                    color: AppTheme.primaryDark),
+                                style: GoogleFonts.nunito(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.primaryDark,
+                                ),
                               ),
                             ],
                           ),
@@ -490,12 +542,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 20),
                     TouchableBounceCard(
-                      onTap: () => _showPersonalDetailsDialog(),
+                      onTap: () => _showPersonalDetailsDialog(isDark),
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryLight.withOpacity(0.15),
+                          color: profileHighlight,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Center(
@@ -515,15 +567,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               index: 0,
             ),
-
-            // 2. PREFERENCES SECTION
             AnimationHelper.staggeredListEntrance(
-              _buildSectionHeader("Preferences", Icons.tune_rounded),
+              _buildSectionHeader(
+                  "Preferences", Icons.tune_rounded, titleColor),
               index: 1,
             ),
             AnimationHelper.staggeredListEntrance(
               Container(
-                decoration: AppTheme.premiumCardDecoration(),
+                decoration: _cardDecoration(isDark),
                 margin: const EdgeInsets.only(bottom: 28),
                 child: Column(
                   children: [
@@ -533,6 +584,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       p.useMetricUnits,
                       (value) =>
                           context.read<PregnancyProvider>().toggleMetricUnits(),
+                      isDark,
                     ),
                     _buildSwitchTile(
                       "Dark Mode",
@@ -540,6 +592,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       p.isDarkMode,
                       (value) =>
                           context.read<PregnancyProvider>().toggleDarkMode(),
+                      isDark,
                       isLast: true,
                     ),
                   ],
@@ -547,29 +600,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               index: 2,
             ),
-
-            // 3. NOTIFICATIONS SECTION
             AnimationHelper.staggeredListEntrance(
-              _buildSectionHeader("Notifications", Icons.notifications_rounded),
+              _buildSectionHeader(
+                  "Notifications", Icons.notifications_rounded, titleColor),
               index: 3,
             ),
             AnimationHelper.staggeredListEntrance(
               Container(
-                decoration: AppTheme.premiumCardDecoration(),
+                decoration: _cardDecoration(isDark),
                 margin: const EdgeInsets.only(bottom: 28),
                 child: Column(
                   children: [
                     _buildSwitchTile(
                       "Daily Reminder",
                       "Log symptoms & feelings at 9:00 AM",
-                      true, // Replace with actual state later
+                      true,
                       (val) {},
+                      isDark,
                     ),
                     _buildSwitchTile(
                       "Weekly Insights",
                       "Get updates every new pregnancy week",
-                      true, // Replace with actual state later
+                      true,
                       (val) {},
+                      isDark,
                       isLast: true,
                     ),
                   ],
@@ -577,52 +631,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               index: 4,
             ),
-
-            // 4. HELP & SUPPORT SECTION
+            // --- ADD THIS NEW SECTION HERE ---
             AnimationHelper.staggeredListEntrance(
               _buildSectionHeader(
-                  "Help & Support", Icons.support_agent_rounded),
+                  "Medical", Icons.medical_information_rounded, titleColor),
               index: 5,
             ),
             AnimationHelper.staggeredListEntrance(
               Container(
-                decoration: AppTheme.premiumCardDecoration(),
+                decoration: _cardDecoration(isDark),
                 margin: const EdgeInsets.only(bottom: 28),
-                child: Column(
-                  children: [
-                    _buildActionTile(
-                      "Contact Developer",
-                      "refayethossain908@gmail.com",
-                      Icons.mail_rounded,
-                      () {
-                        Clipboard.setData(const ClipboardData(
-                            text: "refayethossain908@gmail.com"));
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: const Text("Email copied to clipboard! 📋"),
-                          backgroundColor: AppTheme.successColor,
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ));
-                      },
-                    ),
-                  ],
+                child: _buildActionTile(
+                  "Questions for Doctor",
+                  "Prepare for your next appointment",
+                  Icons.question_answer_rounded,
+                  () {
+                    // Navigate to our new screen!
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const DoctorQuestionsScreen(),
+                      ),
+                    );
+                  },
+                  isDark,
                 ),
               ),
               index: 6,
             ),
-
-            // 5. ACCOUNT SECTION
+            // --- END OF NEW SECTION --- (Note: Don't worry too much about the index numbers for the animation, just pasting it in will work perfectly and animate beautifully!)
+            AnimationHelper.staggeredListEntrance(
+              _buildSectionHeader(
+                  "Help & Support", Icons.support_agent_rounded, titleColor),
+              index: 7,
+            ),
+            AnimationHelper.staggeredListEntrance(
+              Container(
+                decoration: _cardDecoration(isDark),
+                margin: const EdgeInsets.only(bottom: 28),
+                child: _buildActionTile(
+                  "Contact Developer",
+                  "refayethossain908@gmail.com",
+                  Icons.mail_rounded,
+                  () {
+                    Clipboard.setData(const ClipboardData(
+                        text: "refayethossain908@gmail.com"));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: const Text("Email copied to clipboard! 📋"),
+                      backgroundColor: AppTheme.successColor,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ));
+                  },
+                  isDark,
+                ),
+              ),
+              index: 6,
+            ),
             if (FirebaseService.isLoggedIn)
               AnimationHelper.staggeredListEntrance(
-                _buildSectionHeader("Account", Icons.account_circle_rounded),
+                _buildSectionHeader(
+                    "Account", Icons.account_circle_rounded, titleColor),
                 index: 7,
               ),
-
             if (FirebaseService.isLoggedIn)
               AnimationHelper.staggeredListEntrance(
                 Container(
-                  decoration: AppTheme.premiumCardDecoration(),
+                  decoration: _cardDecoration(isDark),
                   margin: const EdgeInsets.only(bottom: 28),
                   child: TouchableBounceCard(
                     onTap: () {
@@ -630,18 +706,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context: context,
                         builder: (BuildContext context) {
                           return AlertDialog(
-                            backgroundColor: AppTheme.surfaceColor,
+                            backgroundColor: isDark
+                                ? AppTheme.darkSurfaceColor
+                                : AppTheme.surfaceColor,
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16)),
                             title: Text(
                               'Logout?',
-                              style: AppTheme.premiumHeadline(fontSize: 18),
+                              style: GoogleFonts.nunito(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: titleColor,
+                              ),
                             ),
                             content: Text(
                               'You will be returned to the login screen. Your data will be saved.',
                               style: GoogleFonts.nunito(
                                 fontSize: 14,
-                                color: AppTheme.textLightColor,
+                                color: subtitleColor,
                               ),
                             ),
                             actions: [
@@ -652,7 +734,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   style: GoogleFonts.nunito(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: AppTheme.textMutedColor,
+                                    color: isDark
+                                        ? AppTheme.darkTextSecondary
+                                        : AppTheme.textMutedColor,
                                   ),
                                 ),
                               ),
@@ -660,7 +744,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 onPressed: () async {
                                   Navigator.pop(context);
                                   await FirebaseService.signOut();
-                                  // Reset provider setup state
                                   if (mounted) {
                                     context
                                         .read<PregnancyProvider>()
@@ -716,7 +799,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   style: GoogleFonts.nunito(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.textLightColor,
+                                    color: subtitleColor,
                                   ),
                                 ),
                               ],
@@ -729,8 +812,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 index: 8,
               ),
-
-            // 6. ABOUT SECTION
             AnimationHelper.staggeredListEntrance(
               Center(
                 child: Column(
@@ -740,7 +821,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: GoogleFonts.nunito(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.textMutedColor,
+                        color: isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.textMutedColor,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -749,10 +832,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: GoogleFonts.nunito(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textMutedColor.withOpacity(0.7),
+                        color: isDark
+                            ? AppTheme.darkTextSecondary.withOpacity(0.6)
+                            : AppTheme.textMutedColor.withOpacity(0.7),
                       ),
                     ),
-                    const SizedBox(height: 40), // Bottom padding
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),

@@ -11,6 +11,7 @@ import 'screens/learn_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/auth_screen.dart';
+import 'screens/doctor_questions_screen.dart';
 import 'services/firebase_service.dart';
 
 void main() async {
@@ -48,6 +49,12 @@ class BabyBloomApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: provider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) {
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
+              child: child!,
+            );
+          },
           routes: {
             '/home': (context) => const MainShell(),
             '/welcome': (context) => const WelcomeScreen(),
@@ -147,7 +154,6 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
 
   void _onTabChange(int index) {
     if (index == _currentIndex) return;
-
     _pageController.reset();
     setState(() => _currentIndex = index);
     _pageController.forward();
@@ -155,6 +161,9 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<PregnancyProvider>().isDarkMode;
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: FadeTransition(
         opacity: _pageAnimation,
@@ -168,17 +177,21 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
           child: _screens[_currentIndex],
         ),
       ),
-      bottomNavigationBar: _buildFancyBottomNav(),
+      bottomNavigationBar: _buildFancyBottomNav(isDark, scheme),
     );
   }
 
-  Widget _buildFancyBottomNav() {
+  Widget _buildFancyBottomNav(bool isDark, ColorScheme scheme) {
+    final navBg = isDark ? AppTheme.darkSurfaceColor : Colors.white;
+    final unselected =
+        isDark ? AppTheme.darkTextSecondary : const Color(0xFFC0C0C0);
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: navBg,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withOpacity(isDark ? 0.3 : 0.08),
             blurRadius: 24,
             offset: const Offset(0, -8),
             spreadRadius: 2,
@@ -197,41 +210,29 @@ class _MainShellState extends State<MainShell> with TickerProviderStateMixin {
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(28),
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white,
-                Colors.white.withOpacity(0.98),
-              ],
-            ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: _onTabChange,
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: navBg,
+          elevation: 0,
+          selectedItemColor: AppTheme.primaryColor,
+          selectedLabelStyle: GoogleFonts.nunito(
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+            letterSpacing: 0.5,
           ),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: _onTabChange,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            selectedItemColor: const Color(0xFFE8738A),
-            selectedLabelStyle: GoogleFonts.nunito(
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              letterSpacing: 0.5,
-            ),
-            unselectedItemColor: const Color(0xFFC0C0C0),
-            unselectedLabelStyle: GoogleFonts.nunito(
-              fontWeight: FontWeight.w500,
-              fontSize: 11,
-            ),
-            items: List.generate(
-              _icons.length,
-              (index) => BottomNavigationBarItem(
-                icon: _buildNavIcon(index, false),
-                activeIcon: _buildNavIcon(index, true),
-                label: _labels[index],
-              ),
+          unselectedItemColor: unselected,
+          unselectedLabelStyle: GoogleFonts.nunito(
+            fontWeight: FontWeight.w500,
+            fontSize: 11,
+          ),
+          items: List.generate(
+            _icons.length,
+            (index) => BottomNavigationBarItem(
+              icon: _buildNavIcon(index, false),
+              activeIcon: _buildNavIcon(index, true),
+              label: _labels[index],
             ),
           ),
         ),
